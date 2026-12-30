@@ -114,6 +114,7 @@ class Data @Inject constructor(@ApplicationContext val context: Context) {
             .use { it.string() }
 
     suspend fun page(path: String): Page {
+        if (BuildConfig.API.isBlank()) return Cloud.page(path)
         val raw = get(path)
         val result = json.decodeFromString<Page>(raw)
         if (path == "home?page=1" && result.items.isNotEmpty()) {

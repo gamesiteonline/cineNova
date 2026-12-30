@@ -311,7 +311,7 @@ fun Details(t: Title, open: (Title) -> Unit, back: () -> Unit) {
                 },
                 open,
             )
-            Report(t)
+            if(BuildConfig.API.isNotBlank()) Report(t)
         }
     }
 }

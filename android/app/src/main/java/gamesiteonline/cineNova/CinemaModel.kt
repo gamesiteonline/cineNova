@@ -149,7 +149,7 @@ class CinemaModel @Inject constructor(val data: Data) : ViewModel() {
         val kind = if (quality == null) "playback" else "download"
         require(if (quality == null) t.stream else quality in t.downloads)
         val s =
-            json.decodeFromString<Session>(
+            if(BuildConfig.API.isBlank()) Cloud.session(t,quality) else json.decodeFromString<Session>(
                 data.post(
                     "$kind/session",
                     buildJsonObject {

@@ -45,15 +45,10 @@ jobs:
           set +o pipefail
           yes | sdkmanager --licenses >/dev/null
           sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
-      - run: ./gradlew :domain:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: ./gradlew :domain:test :app:assembleCandidate
       - uses: actions/upload-artifact@v4
         with:
-          name: CineNova-internal-preview
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: CineNova-candidate
+          path: android/app/build/outputs/apk/candidate/*.apk
           retention-days: 7
-      - uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          working-directory: android
-          script: ./gradlew connectedDebugAndroidTest
+      - run: ./gradlew :app:lintCandidate

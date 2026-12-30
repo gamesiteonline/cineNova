@@ -85,7 +85,7 @@ fun Navigation() {
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (tab == 0) Brand()
+                    if (tab == 0) Box(Modifier.weight(1f)) { Brand() }
                     else
                         Text(
                             names[tab],
@@ -93,7 +93,7 @@ fun Navigation() {
                             fontWeight = FontWeight.Bold,
                         )
                     Spacer(Modifier.weight(1f))
-                    if (tab == 0) IconButton({ tab = 1 }) { Icon(Icons.Default.Search, names[1]) }
+                    
                     IconButton({ alerts = true }) {
                         Icon(Icons.Default.Notifications, l("Notifications", "Arifa"))
                     }
@@ -339,11 +339,7 @@ fun Home(open: (Title) -> Unit) {
             )
         }
         item {
-            if (BuildConfig.API.isBlank()) {
-                EmptyPanel(Icons.Default.PlayArrow, l("Your cinema awaits", "Sinema yako inakusubiri"),
-                    l("The online catalogue isn't connected yet. Your library and appearance settings are available.",
-                    "Katalogi ya mtandaoni haijaunganishwa bado. Maktaba na mipangilio ya mwonekano vinapatikana."))
-            } else Status(if (config.maintenance) feed.copy(error = "maintenance") else feed) { vm.refresh() }
+            Status(if (config.maintenance) feed.copy(error = "maintenance") else feed) { vm.refresh() }
         }
         if (history.isNotEmpty() && prefs["personal"] != "false")
             item {

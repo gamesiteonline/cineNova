@@ -100,13 +100,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun Brand() {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp))
-            .background(Brush.linearGradient(listOf(Color(0xffa798ff), Color(0xff6652c8)))),
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.PlayArrow, null, tint = Color.White, modifier = Modifier.size(24.dp))
-        }
-        Text("CineNova", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        Image(androidx.compose.ui.res.painterResource(R.drawable.cinema_mark),null,Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)))
+        Spacer(Modifier.width(7.dp))
+        Text("Cine",fontSize=26.sp,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Black,letterSpacing=(-1.3).sp)
+        Text("Nova",style=androidx.compose.ui.text.TextStyle(brush=Brush.verticalGradient(listOf(Color(0xffff8850),Color(0xffff1460))),fontSize=26.sp,fontStyle=FontStyle.Italic,fontWeight=FontWeight.Black,letterSpacing=(-1.3).sp))
     }
 }
 

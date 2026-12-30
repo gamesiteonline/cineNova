@@ -76,33 +76,7 @@ fun Profile() {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
-        GlassPanel(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(58.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha=.18f)),
-                    contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Person, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(if (owner == "guest") l("Guest", "Mgeni") else auth?.currentUser?.email.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge)
-                    Text(l("Your CineNova space", "Nafasi yako ya CineNova"),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                name, { name = it.take(48) }, Modifier.fillMaxWidth(),
-                label = { Text(l("Display name", "Jina")) }, singleLine = true,
-                trailingIcon = { IconButton({ vm.set("display.$owner", name.trim()) }) {
-                    Icon(Icons.Default.Check, l("Save", "Hifadhi"))
-                } }
-            )
-            if (owner != "guest") TextButton({ vm.logout() }) { Text(l("Sign out", "Ondoka")) }
-            else if (auth != null) TextButton({ show = true }) { Text(l("Sign in or register", "Ingia au jisajili")) }
-            else Text(l("Cloud sign-in is unavailable.", "Kuingia kwenye akaunti hakupatikani."),
-                Modifier.padding(top=10.dp), color=MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        key(owner) { Community(owner) }
         Heading(l("Appearance", "Mwonekano"))
         Hint(l("Language", "Lugha"))
         Filters(listOf("English", "Kiswahili"), if (LocalSw.current) "Kiswahili" else "English") {
@@ -159,69 +133,5 @@ fun Profile() {
             Hint(l("Server version", "Toleo la seva") + "  " + config.version)
             Report(null)
         }
-    }
-    if (show && auth != null) {
-        var email by remember { mutableStateOf("") }
-        var password by remember { mutableStateOf("") }
-        var handle by remember { mutableStateOf("") }
-        var create by remember { mutableStateOf(false) }
-        val label = if (create) l("Register", "Jisajili") else l("Sign in", "Ingia")
-        AlertDialog(
-            onDismissRequest = { show = false },
-            title = { Text(label) },
-            text = {
-                Column {
-                    if (create)
-                        OutlinedTextField(
-                            handle,
-                            { handle = it.lowercase().take(24) },
-                            label = { Text(l("Username", "Jina la mtumiaji")) },
-                            isError = !usernameValid(handle),
-                        )
-                    OutlinedTextField(
-                        email,
-                        { email = it.trim() },
-                        label = { Text(l("Email", "Barua pepe")) },
-                        singleLine = true,
-                    )
-                    OutlinedTextField(
-                        password,
-                        { password = it },
-                        visualTransformation = PasswordVisualTransformation(),
-                        label = { Text(l("Password", "Nenosiri")) },
-                        singleLine = true,
-                    )
-                    TextButton({ create = !create }) {
-                        Text(
-                            if (create) l("Existing account", "Akaunti iliyopo")
-                            else l("New account", "Akaunti mpya")
-                        )
-                    }
-                    TextButton({
-                        vm.action("auth") {
-                            auth.sendPasswordResetEmail(email).await()
-                            vm.message.value = "reset"
-                        }
-                        show = false
-                    }) {
-                        Text(l("Reset password", "Weka upya nenosiri"))
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    {
-                        vm.action("auth") { vm.data.sign(email, password, handle, create) }
-                        show = false
-                    },
-                    enabled =
-                        email.isNotBlank() &&
-                            password.length >= 6 &&
-                            (!create || usernameValid(handle)),
-                ) {
-                    Text(label)
-                }
-            },
-        )
     }
 }
