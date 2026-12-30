@@ -28,15 +28,28 @@ object Cloud {
     }
     suspend fun films(all:Boolean=false):JSONArray = JSONArray(call("/rest/v1/films?select=*&order=id"+(if(all)"" else "&visible=eq.true"),bearer=if(all)token else ""))
     suspend fun page(path:String):Page {
-        val q=Uri.parse("https://local/"+path).getQueryParameter("q").orEmpty()
-        val rows=films()
-        return Page((0 until rows.length()).map {
-            json.decodeFromString<Title>(rows.getJSONObject(it).getJSONObject("info").toString())
-        }.filter { it.matches(q) })
+        val uri=Uri.parse("https://local/"+path)
+        val args=JSONObject().put("term",uri.getQueryParameter("q").orEmpty())
+            .put("page_number",uri.getQueryParameter("page")?.toIntOrNull() ?: 1)
+            .put("season_parent",if(path.startsWith("series/")) uri.pathSegments[1] else "")
+        return json.decodeFromString<Page>(call("/rest/v1/rpc/cinema_search",args,bearer=""))
+    }
+    suspend fun emailLink(email:String,link:String):JSONObject {
+        val uri=Uri.parse(link.trim())
+        require(uri.scheme=="https" && uri.host==Uri.parse(base).host && uri.path=="/auth/v1/verify")
+        val kind=uri.getQueryParameter("type")
+        require(kind=="signup" || kind=="magiclink" || kind=="email")
+        val hash=checkNotNull(uri.getQueryParameter("token"))
+        val result=JSONObject(call("/auth/v1/verify",JSONObject().put("token_hash",hash).put("type",kind),bearer=""))
+        if(!result.getJSONObject("user").getString("email").equals(email.trim(),true)){
+            call("/auth/v1/logout?scope=local",JSONObject(),bearer=result.getString("access_token"))
+            error("Account mismatch")
+        }
+        return result
     }
     suspend fun session(t:Title,quality:Int?):Session {
-        val rows=films()
-        val row=(0 until rows.length()).map{rows.getJSONObject(it)}.first{it.getString("id")==t.id}
+        require(t.id.matches(Regex("[A-Za-z0-9_-]{1,90}")))
+        val row=JSONArray(call("/rest/v1/films?select=*&visible=eq.true&id=eq."+t.id,bearer="")).getJSONObject(0)
         val url=row.getString("media")
         require(url.startsWith("https://archive.org/download/") && (quality==null || quality==row.getInt("quality")))
         return Session(t.id,url,"mp4",System.currentTimeMillis()+3600000,row.getLong("size_bytes"),row.getString("digest"),Long.MAX_VALUE,quality)

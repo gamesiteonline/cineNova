@@ -26,6 +26,8 @@ import org.json.*
     val scope=rememberCoroutineScope()
     val guest=owner=="guest"
     var email by remember { mutableStateOf("") }
+    var link by remember { mutableStateOf("") }
+    var sent by remember { mutableStateOf(false) }
     var pass by remember { mutableStateOf("") }
     val initial=LocalSettings.current["display.$owner"].orEmpty()
     var name by remember { mutableStateOf(initial) }
@@ -109,6 +111,32 @@ import org.json.*
                 }
             }
         }
+            if(guest && show) {
+                TextButton({runTask {
+                    Cloud.call("/auth/v1/otp",JSONObject().put("email",email).put("create_user",true),bearer="")
+                    sent=true
+                }},enabled=!busy && email.contains("@")){Text(l("Email me a sign-in link","Nitumie kiungo cha kuingia"))}
+                if(sent) Text(l("In your email, long-press the sign-in link and copy it without opening it. Paste it below. Never share it.","Bonyeza na ushikilie kiungo kwenye barua pepe. Nakili bila kukifungua, kisha bandika hapa. Usikishiriki."))
+                OutlinedTextField(link,{link=it.trim().take(4096)},label={Text(l("Paste sign-in link","Bandika kiungo"))},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                if(link.isNotBlank()) Button({runTask {
+                    val result=Cloud.emailLink(email,link)
+                    link=""
+                    AccountSession.accept(vm.data,result)
+                }},enabled=!busy && email.contains("@")){Text(l("Verify and sign in","Thibitisha na ingia"))}
+            }
+            if(!guest){
+                var changing by remember { mutableStateOf(false) }
+                var confirm by remember { mutableStateOf("") }
+                TextButton({changing=!changing;pass="";confirm=""}){Text(l("Set password","Weka nenosiri"))}
+                if(changing){
+                    OutlinedTextField(pass,{pass=it},label={Text(l("New password","Nenosiri jipya"))},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                    OutlinedTextField(confirm,{confirm=it},label={Text(l("Confirm password","Rudia nenosiri"))},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                    Button({runTask {
+                        Cloud.call("/auth/v1/user",JSONObject().put("password",pass),"PUT")
+                        pass="";confirm="";changing=false;info=saved
+                    }},enabled=!busy && pass.length>=8 && pass==confirm){Text(l("Save password","Hifadhi nenosiri"))}
+                }
+            }
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if(info.isNotEmpty()) Text(info)
         TextButton({directory=!directory;if(directory)runTask{listPeople(0)}}){Text(l("Community profiles","Wasifu wa jamii"))}
