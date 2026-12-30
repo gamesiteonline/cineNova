@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CineNova • Operations</title>
+    <link rel="stylesheet" href="/admin/style.css" />
+    <script type="module" src="/admin/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <b>Cine<span>Nova</span></b> / Operations
+    </header>
+    <main>
+      <h1>Service overview</h1>
+      <p id="status" role="status">Checking access…</p>
+      <button id="monitor" hidden>Check catalogue</button>
+      <p id="health" role="status"></p>
+      <form id="form" hidden>
+        <fieldset disabled>
+          <legend>Availability</legend>
+          <label
+            ><input type="checkbox" name="maintenance" /> Maintenance
+            mode</label
+          >
+          <label
+            >Release version<input
+              name="version"
+              required
+              pattern="[0-9]+\.[0-9]+\.[0-9]+"
+          /></label>
+          <label
+            >Announcement<textarea
+              name="announcement"
+              maxlength="500"
+            ></textarea>
+          </label>
+          <label>Featured title IDs<input name="featured" /></label>
+          <label>Hidden categories<input name="hidden" /></label>
+          <label>Blocked title or series IDs<input name="blocked" /></label>
+          <small
+            >Separate entries with commas. Changes apply across CineNova.</small
+          >
+          <button>Save changes</button>
+        </fieldset>
+      </form>
+      <section>
+        <h2>Reports &amp; rights requests</h2>
+        <div id="reports"></div>
+      </section>
+      <section>
+        <h2>Audit log</h2>
+        <div id="audit"></div>
+      </section>
+    </main>
+  </body>
+</html>
