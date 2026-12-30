@@ -26,8 +26,8 @@ android {
         applicationId 'gamesiteonline.cineNova'
         minSdk 26
         targetSdk 36
-        versionCode 3
-        versionName '1.1.1'
+        versionCode 4
+        versionName '1.1.2'
         buildConfigField 'boolean','CACHE_ALLOWED', (System.getenv('METADATA_CACHE')=='confirmed').toString()
         buildConfigField 'String', 'API', '"'+api+'"'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
@@ -45,6 +45,7 @@ android {
     buildTypes {
         candidate {
             initWith release
+            applicationIdSuffix '.catalogue'
             debuggable false
             minifyEnabled false
             shrinkResources false

@@ -71,7 +71,8 @@ fun Explore(open: (Title) -> Unit) {
                 }
             }
     fun reload(more: Boolean = false) = vm.load(vm.search, "search", query, more)
-    LaunchedEffect(query) { reload() }
+    var external by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(query,external) { if (!external) reload() }
     Column {
         OutlinedTextField(
             query,
@@ -92,6 +93,14 @@ fun Explore(open: (Title) -> Unit) {
                 IconButton({ query = "" }) { Icon(Icons.Default.Close, l("Clear", "Futa")) }
             },
         )
+        Row(Modifier.padding(horizontal=16.dp), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            FilterChip(!external,{ external=false },{ Text("CineNova") })
+            FilterChip(external,{ external=true },{ Text("MovieBox") })
+        }
+        if (external) {
+            MovieSearch(query.trim())
+            return@Column
+        }
         Row {
             TextButton({ expanded = !expanded }) {
                 Text(l("Filters", "Vichujio") + " (${filters.size})")
@@ -378,6 +387,74 @@ fun LibraryPage(open: (Title) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             items(rows, key = { it.id }) { Poster(it.item(), open, Modifier.fillMaxWidth()) }
+        }
+    }
+}
+
+private val publicClient = okhttp3.OkHttpClient.Builder().followRedirects(false)
+    .callTimeout(16, java.util.concurrent.TimeUnit.SECONDS).build()
+
+@Composable
+private fun MovieSearch(term:String) {
+    val context=LocalContext.current
+    val keyboard=LocalFocusManager.current
+    val fallback=l("No browser available","Hakuna kivinjari")
+    fun visit(url:String) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(url)))
+        } catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(context,fallback,android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    val url=android.net.Uri.parse(MovieBox.origin+"/web/searchResult").buildUpon()
+        .appendQueryParameter("keyword",term).build().toString()
+    var attempt by remember(term) { mutableIntStateOf(0) }
+    var busy by remember(term) { mutableStateOf(false) }
+    var entries by remember(term) { mutableStateOf<List<PublicFilm>?>(null) }
+    LaunchedEffect(term,attempt) {
+        if (attempt==0) return@LaunchedEffect
+        busy=true
+        entries=try {
+            withContext(Dispatchers.IO) {
+                val request=okhttp3.Request.Builder().url(url).build()
+                publicClient.newCall(request).execute().use { response ->
+                    check(response.isSuccessful)
+                    val source=requireNotNull(response.body).source()
+                    check(!source.request(4_000_001L))
+                    MovieBox.read(source.readUtf8())
+                }
+            }
+        } catch(e:CancellationException) { throw e }
+          catch(_:Exception) { emptyList() }
+        busy=false
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal=16.dp)) {
+        Text(l("Search sends your title to MovieBox. Open a result there to see viewing and download options.",
+            "Utafutaji hutuma jina kwa MovieBox. Fungua matokeo huko ili kuona chaguo za kutazama na kupakua."),
+            style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Button({ keyboard.clearFocus(); attempt++ },enabled=term.isNotEmpty() && !busy) {
+                Text(l("Search","Tafuta"))
+            }
+            TextButton({ visit(if(term.isBlank()) MovieBox.origin else url) }) {
+                Text(l("Open MovieBox ↗","Fungua MovieBox ↗"))
+            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        else if (entries?.isEmpty()==true) Text(l("No results loaded. Try another title or open MovieBox.",
+            "Hakuna matokeo yaliyopakiwa. Jaribu jina lingine au fungua MovieBox."))
+        key(term) {
+            LazyColumn(contentPadding=PaddingValues(bottom=80.dp)) {
+                items(entries.orEmpty(),key={it.id}) { film ->
+                    ListItem(
+                        headlineContent={ Text(android.text.Html.fromHtml(film.name,0).toString(),maxLines=2,overflow=TextOverflow.Ellipsis) },
+                        supportingContent={ Text(film.meta) },
+                        leadingContent={ AsyncImage(film.poster,null,Modifier.size(56.dp,80.dp).clip(RoundedCornerShape(10.dp)),contentScale=ContentScale.Crop) },
+                        trailingContent={ Text("↗") },
+                        modifier=Modifier.clickable { visit(film.link) }
+                    )
+                }
+            }
         }
     }
 }
