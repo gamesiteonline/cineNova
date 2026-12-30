@@ -36,6 +36,7 @@ import org.json.*
     var busy by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf("") }
     var show by remember { mutableStateOf(false) }
+    var page by remember { mutableIntStateOf(0) }
     var directory by remember { mutableStateOf(false) }
     val failed=l("Could not complete that request. Check your connection or sign in again.","Imeshindikana. Angalia mtandao au ingia tena.")
     val verified=l("Check your email to confirm, then sign in.","Thibitisha barua pepe kisha ingia.")
@@ -45,8 +46,13 @@ import org.json.*
         busy=true
         scope.launch { try { info=""; block() } catch(e:CancellationException){throw e} catch(e:Exception){info=failed} finally{busy=false} }
     }
+    suspend fun listPeople(index:Int) {
+        val rows=JSONArray(Cloud.call("/rest/v1/profiles?select=id,display_name,avatar&order=updated_at.desc,id.asc&limit=13&offset="+(index*12),bearer=""))
+        page=index
+        publicRows=rows
+    }
     suspend fun refresh(){
-        publicRows=JSONArray(Cloud.call("/rest/v1/profiles?select=id,display_name,avatar&order=updated_at.desc&limit=30"))
+        if(directory) listPeople(0)
         if(!guest){
             val me=JSONArray(Cloud.call("/rest/v1/profiles?id=eq.$owner")).optJSONObject(0)
             if(me!=null){ name=me.getString("display_name"); photo=if(me.isNull("avatar"))"" else me.getString("avatar") }
@@ -79,10 +85,11 @@ import org.json.*
             }}, enabled=!busy && name.isNotBlank()){Text(l("Save","Hifadhi"))}
             if(guest) TextButton({show=!show}){Text(l("Sign in or register","Ingia au jisajili"))}
             else TextButton({
-                val old=Cloud.token
-                Cloud.token=""
-                vm.logout()
-                vm.action { runCatching { Cloud.call("/auth/v1/logout?scope=local",JSONObject(),bearer=old) } }
+                vm.action {
+                    val old=AccountSession.clear(vm.data)
+                    vm.logout()
+                    runCatching { Cloud.call("/auth/v1/logout?scope=local",JSONObject(),bearer=old) }
+                }
             }){Text(l("Sign out","Ondoka"))}
         }
         if(guest && show){
@@ -96,8 +103,7 @@ import org.json.*
                         if(response.has("access_token")){
                             val user=response.getJSONObject("user")
                             check(!user.isNull("email_confirmed_at"))
-                            Cloud.token=response.getString("access_token")
-                            vm.data.user.value=user.getString("id")
+                            AccountSession.accept(vm.data,response)
                         } else info=verified
                     }},enabled=!busy && email.contains("@") && pass.length>=6){Text(if(create)l("Register","Jisajili") else l("Sign in","Ingia"))}
                 }
@@ -105,13 +111,18 @@ import org.json.*
         }
         if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if(info.isNotEmpty()) Text(info)
-        TextButton({directory=!directory;if(directory)runTask{refresh()}}){Text(l("Community profiles","Wasifu wa jamii"))}
-        if(directory) for(i in 0 until publicRows.length()){
+        TextButton({directory=!directory;if(directory)runTask{listPeople(0)}}){Text(l("Community profiles","Wasifu wa jamii"))}
+        if(directory && publicRows.length()==0 && !busy) Text(l("No public profiles yet.","Bado hakuna wasifu wa umma."))
+        if(directory) for(i in 0 until minOf(12,publicRows.length())){
             val row=publicRows.getJSONObject(i)
             Row(verticalAlignment=Alignment.CenterVertically){
                 if(!row.isNull("avatar"))Portrait(row.getString("avatar"))
                 Text(row.getString("display_name"),Modifier.weight(1f).padding(8.dp))
             }
+        }
+        if(directory) Row {
+            if(page>0) TextButton({runTask{listPeople(page-1)}},enabled=!busy){Text(l("Previous","Nyuma"))}
+            if(publicRows.length()>12) TextButton({runTask{listPeople(page+1)}},enabled=!busy){Text(l("Next","Mbele"))}
         }
         if(admin){
             Text(l("Catalogue visibility","Mwonekano wa filamu"))

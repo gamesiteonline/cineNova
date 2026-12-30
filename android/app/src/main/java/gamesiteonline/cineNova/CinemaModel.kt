@@ -49,10 +49,16 @@ class CinemaModel @Inject constructor(val data: Data) : ViewModel() {
 
     init {
         viewModelScope.launch {
+            while(isActive) {
+                val ok=runCatching { AccountSession.renew(data) }.isSuccess
+                delay(if(ok) 2400000L else 60000L)
+            }
+        }
+        viewModelScope.launch {
             data.user.collectLatest { owner ->
                 library.value = emptyList()
                 transfers.value = emptyList()
-                launch { runCatching { data.sync(owner) } }
+                if(data.auth!=null) launch { runCatching { data.sync(owner) } }
                 launch { data.dao.observe(owner).collect { library.value = it } }
                 launch {
                     while (isActive) {

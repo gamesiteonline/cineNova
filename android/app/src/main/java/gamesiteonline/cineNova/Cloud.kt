@@ -26,7 +26,7 @@ object Cloud {
             it.body.string()
         }
     }
-    suspend fun films(all:Boolean=false):JSONArray = JSONArray(call("/rest/v1/films?select=*&order=id"+if(all)"" else "&visible=eq.true"))
+    suspend fun films(all:Boolean=false):JSONArray = JSONArray(call("/rest/v1/films?select=*&order=id"+(if(all)"" else "&visible=eq.true"),bearer=if(all)token else ""))
     suspend fun page(path:String):Page {
         val q=Uri.parse("https://local/"+path).getQueryParameter("q").orEmpty()
         val rows=films()
