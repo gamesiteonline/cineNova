@@ -1,0 +1,21 @@
+name: Publish signed CineNova Catalogue APK
+on:
+  push:
+    branches: [deliver-catalogue-112]
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify signed file and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat parts/[0-9][0-9] > CineNova-Catalogue-1.1.2.apk
+          echo '29faf306d4f41e9e7cebe7ff30b94c105406da2c2084cba8a5bcce775c30bb27  CineNova-Catalogue-1.1.2.apk' | sha256sum -c -
+          gh release create catalogue-v1.1.2 CineNova-Catalogue-1.1.2.apk --target 016a7ced293c1bbc5fea21411895757086454e1a --prerelease --title "CineNova Catalogue 1.1.2" --notes "Signed standalone Android build. Installs alongside CineNova. Search MovieBox and open titles externally. Requires Android 8 or later."
